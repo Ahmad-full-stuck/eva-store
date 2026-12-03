@@ -5,7 +5,7 @@ import type { Category, Product, ProductColor } from '@/types'
 import { fallbackCategories, fallbackProducts } from '@/lib/fallback-data'
 import { sanitizeCategory, sanitizeProduct, sanitizeCategories, sanitizeProducts } from '@/lib/sanitize'
 import { formatPrice } from '@/lib/catalog'
-import { adminFetch, adminLogin, adminLogout, adminWhoami, getToken, listAdmins, createAdminAccount, deleteAdminAccount, changeAdminPassword, type AdminAccount, AdminRequestError, loadServerConfig, ping, pushServerContent, pushServerSettings, getPushConfig, savePushSubscription, removePushSubscription, sendTestPush, getPushStatus } from '@/lib/api'
+import { adminFetch, adminLogin, adminLogout, adminWhoami, getToken, listAdmins, createAdminAccount, deleteAdminAccount, changeAdminPassword, type AdminAccount, AdminRequestError, loadServerConfig, ping, pushServerContent, pushServerSettings, getPushConfig, savePushSubscription, removePushSubscription, sendTestPush, getPushStatus, getPushDevices, blockPushDevice, unblockPushDevice, type PushDevice, type BlockedPushDevice } from '@/lib/api'
 import { pushSupported, pushNeedsInstall, pushDisabledLocally, setPushDisabledLocally, registerPushWorker, urlBase64ToUint8Array } from '@/lib/push'
 import { AdminStats } from '@/components/AdminStats'
 
@@ -322,6 +322,16 @@ const adminStyles = `
 .admin-push-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--eva-ink); }
 .admin-push-sub { margin: 0; font-size: 11.5px; color: var(--eva-muted); line-height: 1.85; }
 .admin-push-msg { display: block; font-size: 11.5px; color: var(--eva-rose); line-height: 1.7; }
+.admin-device-block { display: grid; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--eva-rose-tint); }
+.admin-device-title { font-size: 12.5px; font-weight: 700; color: var(--eva-ink); }
+.admin-device-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border: 1px solid var(--eva-line); border-radius: 12px; background: rgba(255,255,255,.85); }
+.admin-device-meta { display: grid; gap: 2px; min-width: 0; }
+.admin-device-meta strong { font-size: 12.5px; color: var(--eva-ink); }
+.admin-device-meta span { font-size: 11px; color: var(--eva-muted); direction: ltr; text-align: right; overflow-wrap: anywhere; }
+.admin-device-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.admin-device-actions .admin-btn { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.admin-btn.danger { color: #a3193f; border-color: #efc1ce; }
+.admin-btn.danger:hover:not(:disabled) { background: #fff5f7; border-color: #d84b6d; color: #a3193f; }
 .admin-switch { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; }
 .admin-switch:disabled { opacity: .55; cursor: not-allowed; }
 .admin-switch-track { position: relative; direction: ltr; flex: 0 0 auto; width: 48px; height: 27px; border-radius: 999px; background: #d8ccd2; transition: background .18s ease; }
@@ -467,6 +477,9 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   const [expandedTextGroups, setExpandedTextGroups] = useState<string[]>([])
   const [pushState, setPushState] = useState<'unknown' | 'unsupported' | 'install' | 'off' | 'on' | 'busy' | 'blocked'>('unknown')
   const [pushInfo, setPushInfo] = useState<{ enabled: boolean; count: number } | null>(null)
+  const [pushDevices, setPushDevices] = useState<PushDevice[]>([])
+  const [pushBlocked, setPushBlocked] = useState<BlockedPushDevice[]>([])
+  const [pushBusyId, setPushBusyId] = useState('')
   const [pushMsg, setPushMsg] = useState('')
 
   const closePanel = () => {
@@ -1135,6 +1148,17 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   }
 
   const refreshPushState = async () => {
+    if (getToken()) {
+      const devices = await getPushDevices().catch(() => null)
+      if (devices) {
+        setPushDevices(devices.devices || [])
+        setPushBlocked(devices.blocked || [])
+        setPushInfo({ enabled: devices.enabled, count: (devices.devices || []).length })
+      } else {
+        const info = await getPushStatus().catch(() => null)
+        if (info) setPushInfo(info)
+      }
+    }
     if (pushNeedsInstall()) {
       setPushState('install')
       return
@@ -1143,9 +1167,6 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
       setPushState('unsupported')
       return
     }
-    if (!getToken()) return
-    const info = await getPushStatus().catch(() => null)
-    if (info) setPushInfo(info)
     if (pushDisabledLocally()) {
       setPushState('off')
       return
@@ -1227,6 +1248,65 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     }
   }
 
+  const shortEndpoint = (endpoint: string) => {
+    try {
+      const u = new URL(endpoint)
+      const tail = endpoint.slice(-10)
+      return `${u.host} / …${tail}`
+    } catch {
+      return `…${endpoint.slice(-18)}`
+    }
+  }
+
+  const deviceLabel = (ua: string) => {
+    const s = ua || ''
+    const mobile = /iPhone|Android.+Mobile|Mobile/i.test(s)
+    const tablet = /iPad|Android(?!.*Mobile)/i.test(s)
+    const os = /iPhone|iPad|iPod/i.test(s) ? 'iOS' : /Android/i.test(s) ? 'Android' : /Windows/i.test(s) ? 'Windows' : /Mac OS X|Macintosh/i.test(s) ? 'macOS' : /Linux/i.test(s) ? 'Linux' : 'جهاز'
+    const browser = /Edg\//i.test(s) ? 'Edge' : /OPR\//i.test(s) ? 'Opera' : /Chrome\//i.test(s) ? 'Chrome' : /Safari\//i.test(s) && !/Chrome/i.test(s) ? 'Safari' : /Firefox\//i.test(s) ? 'Firefox' : 'متصفح'
+    const kind = tablet ? 'جهاز لوحي' : mobile ? 'جوال' : 'كمبيوتر'
+    return `${kind} • ${os} • ${browser}`
+  }
+
+  const blockDevice = async (endpoint: string) => {
+    setPushBusyId(endpoint)
+    try {
+      await blockPushDevice(endpoint)
+      setPushMsg('تم حظر الجهاز من الإشعارات')
+      await refreshPushState()
+    } catch {
+      setPushMsg('تعذّر حظر الجهاز')
+    } finally {
+      setPushBusyId('')
+    }
+  }
+
+  const unblockDevice = async (endpoint: string) => {
+    setPushBusyId(endpoint)
+    try {
+      await unblockPushDevice(endpoint)
+      setPushMsg('تم رفع الحظر عن الجهاز — يمكنه تفعيل الإشعارات مرة أخرى')
+      await refreshPushState()
+    } catch {
+      setPushMsg('تعذّر رفع الحظر')
+    } finally {
+      setPushBusyId('')
+    }
+  }
+
+  const removeDevice = async (endpoint: string) => {
+    setPushBusyId(endpoint)
+    try {
+      await removePushSubscription(endpoint)
+      setPushMsg('تم حذف الجهاز من قائمة الإشعارات')
+      await refreshPushState()
+    } catch {
+      setPushMsg('تعذّر حذف الجهاز')
+    } finally {
+      setPushBusyId('')
+    }
+  }
+
   const testNotification = async () => {
     setPushMsg('')
     try {
@@ -1283,9 +1363,48 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
               <BellRing size={15} /> إرسال إشعار تجريبي
             </button>
           )}
-          {pushInfo && <span className="admin-chip">أجهزة مُفعّلة على المتجر: {pushInfo.count}</span>}
+          <button type="button" className="admin-btn ghost" onClick={() => void refreshPushState()}>
+            <RotateCcw size={15} /> تحديث القائمة
+          </button>
+          {pushInfo && <span className="admin-chip">أجهزة مُفعّلة: {pushInfo.count}</span>}
+          {!!pushBlocked.length && <span className="admin-chip">محظورة: {pushBlocked.length}</span>}
         </div>
         {pushMsg && <small className="admin-push-msg">{pushMsg}</small>}
+
+        <div className="admin-device-block">
+          <div className="admin-device-title">الأجهزة التي تستقبل الإشعارات</div>
+          {!pushDevices.length && <div className="admin-note" style={{ margin: 0 }}>لا توجد أجهزة مُفعّلة حالياً.</div>}
+          {pushDevices.map((d) => (
+            <div key={d.endpoint} className="admin-device-row">
+              <div className="admin-device-meta">
+                <strong>{deviceLabel(d.user_agent)}</strong>
+                <span>{shortEndpoint(d.endpoint)}</span>
+                <span>مُفعّل: {d.created_at ? new Date(d.created_at).toLocaleString('ar-IQ') : '—'}</span>
+              </div>
+              <div className="admin-device-actions">
+                <button type="button" className="admin-btn ghost danger" disabled={pushBusyId === d.endpoint} onClick={() => void blockDevice(d.endpoint)}>حظر</button>
+                <button type="button" className="admin-btn ghost" disabled={pushBusyId === d.endpoint} onClick={() => void removeDevice(d.endpoint)}>حذف</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="admin-device-block">
+          <div className="admin-device-title">الأجهزة المحظورة</div>
+          {!pushBlocked.length && <div className="admin-note" style={{ margin: 0 }}>لا يوجد أجهزة محظورة.</div>}
+          {pushBlocked.map((d) => (
+            <div key={d.endpoint} className="admin-device-row">
+              <div className="admin-device-meta">
+                <strong>{deviceLabel(d.user_agent)}</strong>
+                <span>{shortEndpoint(d.endpoint)}</span>
+                <span>محظور: {d.blocked_at ? new Date(d.blocked_at).toLocaleString('ar-IQ') : '—'}</span>
+              </div>
+              <div className="admin-device-actions">
+                <button type="button" className="admin-btn ghost" disabled={pushBusyId === d.endpoint} onClick={() => void unblockDevice(d.endpoint)}>إلغاء الحظر</button>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }

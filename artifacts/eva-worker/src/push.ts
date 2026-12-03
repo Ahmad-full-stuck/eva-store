@@ -106,7 +106,14 @@ export interface PushRow {
   p256dh: string
   auth: string
   admin_id: string | null
+  user_agent: string
   created_at: string
+}
+
+export interface BlockedPushRow {
+  endpoint: string
+  user_agent: string
+  blocked_at: string
 }
 
 export const pushConfigured = (env: Env): boolean => Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY)
@@ -129,6 +136,17 @@ export const ensurePushSchema = async (env: Env): Promise<void> => {
   } catch {
     /* exists */
   }
+  try {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS push_blocked (
+        endpoint   TEXT PRIMARY KEY,
+        user_agent TEXT NOT NULL DEFAULT '',
+        blocked_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ).run()
+  } catch {
+    /* exists */
+  }
   schemaReady = true
 }
 
@@ -143,24 +161,60 @@ export const listSubscriptions = async (env: Env): Promise<PushRow[]> => {
   }
 }
 
+export const isEndpointBlocked = async (env: Env, endpoint: string): Promise<boolean> => {
+  if (!endpoint) return false
+  await ensurePushSchema(env)
+  const row = await env.DB.prepare('SELECT 1 AS ok FROM push_blocked WHERE endpoint = ?1').bind(endpoint).first<{ ok: number }>()
+  return Boolean(row?.ok)
+}
+
 export const saveSubscription = async (
   env: Env,
   sub: { endpoint: string; keys: { p256dh: string; auth: string } },
   adminId: string | null,
-): Promise<void> => {
+  userAgent = '',
+): Promise<{ ok: boolean; blocked?: boolean }> => {
   await ensurePushSchema(env)
+  if (await isEndpointBlocked(env, sub.endpoint)) return { ok: false, blocked: true }
   await env.DB.prepare(
     `INSERT INTO push_subscriptions (endpoint, p256dh, auth, admin_id, user_agent, created_at)
-     VALUES (?1, ?2, ?3, ?4, '', datetime('now'))
-     ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, admin_id = excluded.admin_id`,
+     VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'))
+     ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, admin_id = excluded.admin_id, user_agent = excluded.user_agent`,
   )
-    .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, adminId)
+    .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, adminId, (userAgent || '').slice(0, 240))
     .run()
+  return { ok: true }
 }
 
 export const deleteSubscription = async (env: Env, endpoint: string): Promise<void> => {
   if (!endpoint) return
   await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?1').bind(endpoint).run()
+}
+
+export const blockSubscription = async (env: Env, endpoint: string): Promise<void> => {
+  if (!endpoint) return
+  await ensurePushSchema(env)
+  const row = await env.DB.prepare('SELECT user_agent FROM push_subscriptions WHERE endpoint = ?1').bind(endpoint).first<{ user_agent: string }>()
+  await env.DB.prepare(
+    `INSERT INTO push_blocked (endpoint, user_agent, blocked_at)
+     VALUES (?1, ?2, datetime('now'))
+     ON CONFLICT(endpoint) DO UPDATE SET blocked_at = excluded.blocked_at, user_agent = CASE WHEN excluded.user_agent != '' THEN excluded.user_agent ELSE push_blocked.user_agent END`,
+  )
+    .bind(endpoint, (row?.user_agent || '').slice(0, 240))
+    .run()
+  await deleteSubscription(env, endpoint)
+}
+
+export const unblockSubscription = async (env: Env, endpoint: string): Promise<void> => {
+  if (!endpoint) return
+  await ensurePushSchema(env)
+  await env.DB.prepare('DELETE FROM push_blocked WHERE endpoint = ?1').bind(endpoint).run()
+}
+
+export const listBlockedSubscriptions = async (env: Env): Promise<BlockedPushRow[]> => {
+  await ensurePushSchema(env)
+  const result = await env.DB.prepare('SELECT endpoint, user_agent, blocked_at FROM push_blocked ORDER BY blocked_at DESC').all<BlockedPushRow>()
+  return result.results ?? []
 }
 
 export interface PushOutcome {

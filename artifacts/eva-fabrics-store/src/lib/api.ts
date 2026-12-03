@@ -215,6 +215,25 @@ export interface PushConfig {
   enabled: boolean
 }
 
+export interface PushDevice {
+  endpoint: string
+  user_agent: string
+  created_at: string
+  admin_id: string | null
+}
+
+export interface BlockedPushDevice {
+  endpoint: string
+  user_agent: string
+  blocked_at: string
+}
+
+export interface PushDevicesPayload {
+  enabled: boolean
+  devices: PushDevice[]
+  blocked: BlockedPushDevice[]
+}
+
 export const getPushConfig = async (): Promise<PushConfig> => {
   try {
     const response = await fetch(apiUrl('/api/push/key'), { headers: { Accept: 'application/json' } })
@@ -235,6 +254,17 @@ export const removePushSubscription = async (endpoint: string): Promise<void> =>
 
 export const getPushStatus = async (): Promise<{ enabled: boolean; count: number }> =>
   adminFetch('/api/admin/push')
+
+export const getPushDevices = async (): Promise<PushDevicesPayload> =>
+  adminFetch('/api/admin/push/devices')
+
+export const blockPushDevice = async (endpoint: string): Promise<void> => {
+  await adminFetch('/api/admin/push/block', { method: 'POST', body: JSON.stringify({ endpoint }) })
+}
+
+export const unblockPushDevice = async (endpoint: string): Promise<void> => {
+  await adminFetch('/api/admin/push/unblock', { method: 'POST', body: JSON.stringify({ endpoint }) })
+}
 
 export const sendTestPush = async (): Promise<{ sent: number; total: number }> =>
   adminFetch('/api/admin/push/test', { method: 'POST' })

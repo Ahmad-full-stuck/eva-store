@@ -1,7 +1,7 @@
 import type { Env, ProductRow, StoreProduct, ProductColor } from './types'
 import { toProduct } from './types'
 import { hashPin, hashPassword, ensureAuthSchema } from './auth'
-import { ensurePushSchema, saveSubscription, deleteSubscription, sendPushToAll, pushConfigured } from './push'
+import { blockSubscription, deleteSubscription, ensurePushSchema, listBlockedSubscriptions, listSubscriptions, pushConfigured, saveSubscription, sendPushToAll, unblockSubscription } from './push'
 
 /**
  * Public catalog/content payloads are cached on Cloudflare's edge (see
@@ -704,21 +704,40 @@ export async function handleAdmin(
 
   if (resource === 'push') {
     await ensurePushSchema(env)
-    if (method === 'GET') {
+    if (method === 'GET' && !id) {
       const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').first<{ n: number }>()
       return json({ data: { enabled: pushConfigured(env), count: count?.n ?? 0 } })
+    }
+    if (method === 'GET' && id === 'devices') {
+      const [devices, blocked] = await Promise.all([listSubscriptions(env), listBlockedSubscriptions(env)])
+      return json({ data: { enabled: pushConfigured(env), devices, blocked } })
     }
     if (method === 'POST' && id === 'subscribe') {
       const body = await readBody<{ subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } }>(request)
       const sub = body?.subscription
       if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return json({ error: 'اشتراك غير صالح' }, 400)
-      await saveSubscription(env, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, null)
+      const result = await saveSubscription(env, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, null, request.headers.get('user-agent') || '')
+      if (result.blocked) return json({ error: 'هذا الجهاز محظور من الإشعارات' }, 403)
       return json({ data: { ok: true } }, 201)
     }
     if (method === 'POST' && id === 'unsubscribe') {
       const body = await readBody<{ endpoint?: string }>(request)
       await deleteSubscription(env, text(body?.endpoint))
       return json({ data: { ok: true } })
+    }
+    if (method === 'POST' && id === 'block') {
+      const body = await readBody<{ endpoint?: string }>(request)
+      const endpoint = text(body?.endpoint)
+      if (!endpoint) return json({ error: 'endpoint مطلوب' }, 400)
+      await blockSubscription(env, endpoint)
+      return json({ data: { ok: true, endpoint } })
+    }
+    if (method === 'POST' && id === 'unblock') {
+      const body = await readBody<{ endpoint?: string }>(request)
+      const endpoint = text(body?.endpoint)
+      if (!endpoint) return json({ error: 'endpoint مطلوب' }, 400)
+      await unblockSubscription(env, endpoint)
+      return json({ data: { ok: true, endpoint } })
     }
     if (method === 'POST' && id === 'test') {
       if (!pushConfigured(env)) return json({ error: 'الإشعارات غير مُهيّأة على الخادم' }, 400)
