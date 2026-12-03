@@ -1,5 +1,5 @@
 /* Service worker لإشعارات الطلبات في إيفا ستور */
-self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()))
 
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
@@ -8,17 +8,27 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch (error) {
-    data = {}
+    // بعض خدمات الدفع ترسل نصاً عادياً بدل JSON — لا نُسقط الإشعار.
+    try {
+      data = { body: event.data ? event.data.text() : '' }
+    } catch (textError) {
+      data = {}
+    }
   }
   const title = (data && data.title) || 'إيفا ستور'
   const info = (data && data.data) || {}
+  const icon = new URL('favicon.svg', self.registration.scope).href
   const options = {
     body: (data && data.body) || 'لديك إشعار جديد',
-    icon: 'favicon.svg',
-    badge: 'favicon.svg',
+    icon,
+    badge: icon,
     dir: 'rtl',
     lang: 'ar',
-    tag: info.orderNumber ? `eva-order-${info.orderNumber}` : undefined,
+    // رقم الطلب هو المفتاح: تحديثات الحالة تستبدل إشعار الطلب نفسه بدل تكراره،
+    // والطلبات المختلفة تبقى إشعارات منفصلة.
+    tag: info.orderNumber ? `eva-order-${info.orderNumber}` : info.kind ? `eva-${info.kind}` : 'eva-general',
+    renotify: true,
+    vibrate: [90, 60, 90],
     data: info,
   }
   event.waitUntil(self.registration.showNotification(title, options))

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'wouter'
 import { Bell, BellRing, X } from 'lucide-react'
 import { adminFetch, AdminRequestError, getToken } from '@/lib/api'
-import { ensureSubscription, pushSupported } from '@/lib/push'
+import { ensureSubscription, pushDisabledLocally, pushNeedsInstall, pushSupported, setPushDisabledLocally } from '@/lib/push'
 
 const SEEN_KEY = 'eva-alerts-seen-orders'
 const PROMPT_KEY = 'eva-alerts-prompt-hidden'
@@ -104,8 +104,11 @@ const styles = `
 export function AdminAlerts() {
   const [, navigate] = useLocation()
   const [active, setActive] = useState(false)
-  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('default')
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported' | 'needs-install'>('default')
   const [promptHidden, setPromptHidden] = useState(true)
+  // The manager can switch notifications off on purpose from the admin panel.
+  // In that case we must not keep nagging with the enable prompt.
+  const [optedOut, setOptedOut] = useState(false)
   const [alert, setAlert] = useState<OrderAlert | null>(null)
   const seenRef = useRef<string[]>([])
   const initializedRef = useRef(false)
@@ -171,7 +174,9 @@ export function AdminAlerts() {
       })
       playChime()
       // When the tab is in the background the in-app card is invisible, so a
-      // real system notification carries the same signal.
+      // real system notification carries the same signal. It is shown through
+      // the service worker (works on Android/iOS where `new Notification` throws)
+      // and reuses the push tag so the two never duplicate each other.
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
         try {
           const body = [
@@ -181,19 +186,18 @@ export function AdminAlerts() {
           ]
             .filter(Boolean)
             .join(' — ')
-          const notification = new Notification(fresh.length > 1 ? `${fresh.length} طلبات جديدة • إيفا ستور` : 'طلب جديد • إيفا ستور', {
-            body,
-            icon: 'favicon.svg',
-            badge: 'favicon.svg',
-            tag: `eva-live-${newestId}`,
-            lang: 'ar',
-            dir: 'rtl',
-          })
-          notification.onclick = () => {
-            window.focus()
-            navigate('/admin')
-            notification.close()
-          }
+          const title = fresh.length > 1 ? `${fresh.length} طلبات جديدة • إيفا ستور` : 'طلب جديد • إيفا ستور'
+          void navigator.serviceWorker.getRegistration().then((reg) =>
+            reg?.showNotification(title, {
+              body,
+              icon: 'favicon.svg',
+              badge: 'favicon.svg',
+              tag: `eva-order-${newestId}`,
+              lang: 'ar',
+              dir: 'rtl',
+              data: { orderNumber: newestId, url: '/#/admin' },
+            }),
+          )
         } catch {
           /* ignore */
         }
@@ -221,10 +225,6 @@ export function AdminAlerts() {
   }, [active, poll])
 
   useEffect(() => {
-    if (!pushSupported()) {
-      setPermission('unsupported')
-      return undefined
-    }
     // A one-time dismiss must not disable the enable prompt forever — that is
     // exactly how a manager ends up with notifications silently off. Snoozing
     // only lasts an hour; after that the prompt comes back until permission
@@ -235,9 +235,20 @@ export function AdminAlerts() {
     } catch {
       setPromptHidden(false)
     }
+    setOptedOut(pushDisabledLocally())
+    // iPhone/iPad only allow web push inside an app added to the Home Screen.
+    if (pushNeedsInstall()) {
+      setPermission('needs-install')
+      return undefined
+    }
+    if (!pushSupported()) {
+      setPermission('unsupported')
+      return undefined
+    }
     setPermission(Notification.permission)
     const onVisibility = () => {
-      setPermission(Notification.permission)
+      if (typeof Notification !== 'undefined') setPermission(Notification.permission)
+      setOptedOut(pushDisabledLocally())
       if (document.visibilityState === 'visible') void poll()
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -255,7 +266,14 @@ export function AdminAlerts() {
   }, [alert])
 
   const enable = async () => {
+    if (pushNeedsInstall()) {
+      setPermission('needs-install')
+      return
+    }
     if (!pushSupported()) return
+    // An explicit tap is the manager's fresh consent — clear a previous "off".
+    setPushDisabledLocally(false)
+    setOptedOut(false)
     try {
       const perm = await Notification.requestPermission()
       setPermission(perm)
@@ -277,7 +295,10 @@ export function AdminAlerts() {
     }
   }
 
-  const showPrompt = active && permission === 'default' && !promptHidden
+  const showPrompt = active && permission === 'default' && !promptHidden && !optedOut
+  // iPhone/iPad: push only works after "Add to Home Screen"; show the steps
+  // instead of a button that cannot succeed in a normal Safari tab.
+  const showInstall = active && permission === 'needs-install' && !promptHidden && !optedOut
 
   return (
     <>
@@ -301,6 +322,19 @@ export function AdminAlerts() {
           </span>
           <button type="button" className="admin-btn success" style={{ minHeight: 38, padding: '7px 14px', flex: '0 0 auto' }} onClick={() => void enable()}>
             تفعيل
+          </button>
+          <button type="button" className="eva-alert-close" onClick={dismissPrompt} aria-label="إغلاق"><X size={15} /></button>
+        </div>
+      )}
+      {showInstall && (
+        <div className="eva-alert-card" role="dialog" aria-label="تفعيل إشعارات الآيفون">
+          <span className="eap-ico"><Bell size={19} /></span>
+          <span className="eap-copy">
+            <strong>خطوة أخيرة لإشعارات الآيفون</strong>
+            <span>اضغطي زر المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية»، ثم افتحي المتجر من الأيقونة وفعّلي الإشعارات من اللوحة.</span>
+          </span>
+          <button type="button" className="admin-btn success" style={{ minHeight: 38, padding: '7px 12px', flex: '0 0 auto' }} onClick={() => { setAlert(null); navigate('/admin') }}>
+            اللوحة
           </button>
           <button type="button" className="eva-alert-close" onClick={dismissPrompt} aria-label="إغلاق"><X size={15} /></button>
         </div>

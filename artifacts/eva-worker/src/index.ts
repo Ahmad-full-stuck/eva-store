@@ -321,6 +321,20 @@ async function handleApi(request: Request, env: Env, path: string, ctx?: Executi
     await env.DB.prepare("INSERT INTO contact_messages (name, phone, message, created_at) VALUES (?1, ?2, ?3, datetime('now'))")
       .bind(name, phone, message)
       .run()
+    // A contact request is a sales lead too — notify the manager's devices the
+    // same way an order does, without delaying the visitor's confirmation.
+    if (pushConfigured(env)) {
+      const push = sendPushToAll(env, {
+        title: 'رسالة تواصل جديدة • إيفا ستور',
+        body: `${name}\n${phone}\n${message.slice(0, 140)}`,
+        data: { kind: 'message', url: '/#/admin' },
+      }).catch((error) => {
+        console.log(`[push] contact message failed ${error instanceof Error ? error.message : String(error)}`)
+        return null
+      })
+      if (ctx) ctx.waitUntil(push)
+      else await push
+    }
     return json({ data: { saved: true } }, 201)
   }
 

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'wouter'
-import { Check, Bell, Eye, EyeOff, Image as ImageIcon, Lock, LogOut, Plus, Save, ShieldCheck, Trash2, Upload, X, Pencil, Download, RotateCcw, BarChart3 } from 'lucide-react'
+import { Check, Bell, BellRing, Eye, EyeOff, Image as ImageIcon, Lock, LogOut, Plus, Save, ShieldCheck, Trash2, Upload, X, Pencil, Download, RotateCcw, BarChart3 } from 'lucide-react'
 import type { Category, Product, ProductColor } from '@/types'
 import { fallbackCategories, fallbackProducts } from '@/lib/fallback-data'
 import { sanitizeCategory, sanitizeProduct, sanitizeCategories, sanitizeProducts } from '@/lib/sanitize'
 import { formatPrice } from '@/lib/catalog'
 import { adminFetch, adminLogin, adminLogout, adminWhoami, getToken, listAdmins, createAdminAccount, deleteAdminAccount, changeAdminPassword, type AdminAccount, AdminRequestError, loadServerConfig, ping, pushServerContent, pushServerSettings, getPushConfig, savePushSubscription, removePushSubscription, sendTestPush, getPushStatus } from '@/lib/api'
-import { pushSupported, registerPushWorker, urlBase64ToUint8Array } from '@/lib/push'
+import { pushSupported, pushNeedsInstall, pushDisabledLocally, setPushDisabledLocally, registerPushWorker, urlBase64ToUint8Array } from '@/lib/push'
 import { AdminStats } from '@/components/AdminStats'
 
 const PRODUCTS_KEY = 'eva-admin-products'
@@ -317,6 +317,22 @@ const adminStyles = `
 .admin-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .admin-note { font-size: 12px; color: var(--eva-muted); line-height: 1.8; background: var(--eva-rose-soft); border: 1px solid var(--eva-rose-tint); border-radius: 12px; padding: 10px 12px; }
 .admin-note.ok { background: #eef7f1; border-color: #cfe7d8; color: #2f5c42; }
+.admin-push-card { border: 1px solid var(--eva-rose-tint); background: linear-gradient(160deg, #fff 0%, #fff6f8 100%); border-radius: 14px; padding: 14px 15px; display: grid; gap: 9px; }
+.admin-push-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin-push-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--eva-ink); }
+.admin-push-sub { margin: 0; font-size: 11.5px; color: var(--eva-muted); line-height: 1.85; }
+.admin-push-msg { display: block; font-size: 11.5px; color: var(--eva-rose); line-height: 1.7; }
+.admin-switch { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; }
+.admin-switch:disabled { opacity: .55; cursor: not-allowed; }
+.admin-switch-track { position: relative; direction: ltr; flex: 0 0 auto; width: 48px; height: 27px; border-radius: 999px; background: #d8ccd2; transition: background .18s ease; }
+.admin-switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(46,24,33,.3); transition: transform .18s ease; }
+.admin-switch[aria-checked="true"] .admin-switch-track { background: var(--eva-green); }
+.admin-switch[aria-checked="true"] .admin-switch-track::after { transform: translateX(21px); }
+.admin-switch-label { font-size: 12px; font-weight: 700; color: var(--eva-muted); }
+.admin-switch-label.is-on { color: var(--eva-green); }
+.admin-push-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 11px 13px; border: 1px solid #f0c9d4; border-radius: 12px; background: #fff5f7; color: #7a1e3c; font-size: 12px; line-height: 1.7; }
+.admin-push-banner span { flex: 1 1 220px; }
+.admin-push-banner svg { flex: 0 0 auto; }
 .admin-login { display: grid; gap: 15px; justify-items: center; text-align: center; padding: 42px 22px; }
 .admin-login .lock { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, var(--eva-rose), var(--eva-charcoal)); box-shadow: 0 16px 32px -14px rgba(122, 30, 60, .65); }
 .admin-login h3 { margin: 0; font-size: 18px; }
@@ -375,7 +391,7 @@ interface AdminSecretProps {
   categories: Category[]
 }
 
-type Tab = 'products' | 'orders' | 'stats' | 'content' | 'settings' | 'backup'
+type Tab = 'products' | 'orders' | 'alerts' | 'stats' | 'content' | 'settings' | 'backup'
 
 interface AdminOrder {
   order_number?: string
@@ -449,7 +465,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   const [slideBusy, setSlideBusy] = useState(false)
   const [textQuery, setTextQuery] = useState('')
   const [expandedTextGroups, setExpandedTextGroups] = useState<string[]>([])
-  const [pushState, setPushState] = useState<'unknown' | 'unsupported' | 'off' | 'on' | 'busy' | 'blocked'>('unknown')
+  const [pushState, setPushState] = useState<'unknown' | 'unsupported' | 'install' | 'off' | 'on' | 'busy' | 'blocked'>('unknown')
   const [pushInfo, setPushInfo] = useState<{ enabled: boolean; count: number } | null>(null)
   const [pushMsg, setPushMsg] = useState('')
 
@@ -459,7 +475,12 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   }
 
   useEffect(() => {
-    setOpen(location === '/admin')
+    const isAdmin = location === '/admin'
+    setOpen(isAdmin)
+    // The panel is almost always opened to look at orders (including from an
+    // order notification). Landing on the products tab made the manager think
+    // nothing arrived, so enter on the orders tab.
+    if (isAdmin) setTab('orders')
   }, [location])
 
   useEffect(() => {
@@ -751,6 +772,14 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
       setOrdersLoading(false)
     }
   }
+
+  // Opening the panel (or switching to the orders tab) must show live orders
+  // without needing a manual "refresh" tap.
+  useEffect(() => {
+    if (!open || !authed || tab !== 'orders') return
+    void loadOrders()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, authed, tab])
 
   const deleteMessage = async (id: number) => {
     if (!window.confirm('حذف هذه الرسالة؟')) return
@@ -1106,6 +1135,10 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   }
 
   const refreshPushState = async () => {
+    if (pushNeedsInstall()) {
+      setPushState('install')
+      return
+    }
     if (!pushSupported()) {
       setPushState('unsupported')
       return
@@ -1113,6 +1146,10 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     if (!getToken()) return
     const info = await getPushStatus().catch(() => null)
     if (info) setPushInfo(info)
+    if (pushDisabledLocally()) {
+      setPushState('off')
+      return
+    }
     try {
       const reg = await navigator.serviceWorker.getRegistration()
       const sub = reg ? await reg.pushManager.getSubscription() : null
@@ -1124,12 +1161,17 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   }
 
   useEffect(() => {
-    if (!open || !authed || tab !== 'settings') return
+    if (!open || !authed) return
     void refreshPushState()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, authed, tab])
 
   const enableNotifications = async () => {
+    if (pushNeedsInstall()) {
+      setPushState('install')
+      setPushMsg('أضيفي المتجر إلى الشاشة الرئيسية أولاً ثم افتحيه من الأيقونة')
+      return
+    }
     if (!pushSupported()) {
       setPushMsg('المتصفح لا يدعم الإشعارات')
       setPushState('unsupported')
@@ -1156,6 +1198,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
         sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(config.publicKey) })
       }
       await savePushSubscription(sub.toJSON())
+      setPushDisabledLocally(false)
       setPushState('on')
       setPushMsg('تم تفعيل الإشعارات على هذا الجهاز')
       void refreshPushState()
@@ -1167,6 +1210,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
 
   const disableNotifications = async () => {
     if (!pushSupported()) return
+    setPushDisabledLocally(true)
     setPushState('busy')
     try {
       const reg = await navigator.serviceWorker.getRegistration()
@@ -1177,6 +1221,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
       }
       setPushMsg('تم إيقاف الإشعارات على هذا الجهاز')
       setPushState('off')
+      void refreshPushState()
     } catch {
       setPushState('off')
     }
@@ -1186,10 +1231,63 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     setPushMsg('')
     try {
       const result = await sendTestPush()
-      setPushMsg(result.total ? `تم إرسال الإشعار إلى ${result.sent} من ${result.total} جهاز` : 'لا توجد أجهزة مُفعّلة بعد')
+      setPushMsg(
+        result.sent
+          ? `تم إرسال الإشعار إلى ${result.sent} من ${result.total} جهاز`
+          : result.total
+            ? 'فشل الوصول إلى الأجهزة المسجّلة — أعيدي تفعيل الإشعارات من هذا الجهاز'
+            : 'لا توجد أجهزة مُفعّلة بعد — فعّلي الإشعارات على هذا الجهاز أولاً',
+      )
+      void refreshPushState()
     } catch {
-      setPushMsg('تعذّر إرسال الإشعار التجريبي')
+      setPushMsg('تعذّر إرسال الإشعار التجريبي — تأكدي من اتصال الخادم')
     }
+  }
+
+  const renderPushCard = () => {
+    const on = pushState === 'on'
+    const busy = pushState === 'busy'
+    const install = pushState === 'install'
+    const blocked = pushState === 'blocked'
+    const unsupported = pushState === 'unsupported'
+    const note = on
+      ? 'ممتاز — سيصلك إشعار على هذا الجهاز عند كل طلب جديد أو رسالة تواصل، حتى لو كان المتصفح في الخلفية.'
+      : install
+        ? 'على آيفون أو آيباد: اضغطي زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية»، وبعدها افتحي المتجر من الأيقونة الجديدة وفعّلي الإشعارات من هنا.'
+        : blocked
+          ? 'المتصفح يمنع الإشعارات لهذا الموقع. افتحي إعدادات الموقع في المتصفح واسمحي بالإشعارات ثم أعيدي المحاولة.'
+          : unsupported
+            ? 'هذا المتصفح لا يدعم إشعارات الويب. استخدمي Chrome على أندرويد، أو Safari على آيفون بعد تثبيت المتجر على الشاشة الرئيسية.'
+            : 'فعّليها لتصلك إشعارات فورية بكل طلب جديد على جوالك أو حاسبك، دون الحاجة لترك المتجر مفتوحاً.'
+    return (
+      <div className="admin-push-card">
+        <div className="admin-push-head">
+          <span className="admin-push-title"><Bell size={16} /> إشعارات الطلبات على هذا الجهاز</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label="استقبال إشعارات الطلبات على هذا الجهاز"
+            className="admin-switch"
+            disabled={busy || pushState === 'unknown' || unsupported || install}
+            onClick={() => { void (on ? disableNotifications() : enableNotifications()) }}
+          >
+            <span className="admin-switch-track" aria-hidden="true" />
+            <span className={`admin-switch-label${on ? ' is-on' : ''}`}>{busy ? 'جارٍ...' : on ? 'مُفعّلة' : 'متوقفة'}</span>
+          </button>
+        </div>
+        <p className="admin-push-sub">{note}</p>
+        <div className="admin-actions" style={{ marginTop: 2 }}>
+          {on && (
+            <button type="button" className="admin-btn ghost" onClick={() => void testNotification()}>
+              <BellRing size={15} /> إرسال إشعار تجريبي
+            </button>
+          )}
+          {pushInfo && <span className="admin-chip">أجهزة مُفعّلة على المتجر: {pushInfo.count}</span>}
+        </div>
+        {pushMsg && <small className="admin-push-msg">{pushMsg}</small>}
+      </div>
+    )
   }
 
   return (
@@ -1284,6 +1382,10 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
                   </button>
                   <button type="button" className={`admin-tab${tab === 'orders' ? ' is-active' : ''}`} onClick={() => { setTab('orders'); void loadOrders() }} role="tab">
                     الطلبات
+                  </button>
+                  <button type="button" className={`admin-tab${tab === 'alerts' ? ' is-active' : ''}`} onClick={() => setTab('alerts')} role="tab">
+                    <Bell size={13} style={{ verticalAlign: '-2px', marginInlineEnd: 5 }} />
+                    الإشعارات
                   </button>
                   <button type="button" className={`admin-tab${tab === 'stats' ? ' is-active' : ''}`} onClick={() => setTab('stats')} role="tab">
                     <BarChart3 size={13} style={{ verticalAlign: '-2px', marginInlineEnd: 5 }} />
@@ -1852,6 +1954,17 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
                         <span className="admin-chip">{orders.length} طلب</span>
                       </div>
                       {ordersError && <div className="admin-note" role="alert">{ordersError}</div>}
+                      {pushState !== 'on' && pushState !== 'unknown' && pushState !== 'busy' && (
+                        <div className="admin-push-banner">
+                          <BellRing size={17} />
+                          <span>
+                            إشعارات الطلبات {pushState === 'install' ? 'تحتاج تثبيت المتجر على الشاشة الرئيسية' : 'متوقفة على هذا الجهاز'} — لن يصلك تنبيه فوري بالطلبات الجديدة.
+                          </span>
+                          <button type="button" className="admin-btn" style={{ minHeight: 34, padding: '6px 12px', fontSize: 12 }} onClick={() => setTab('alerts')}>
+                            إعداد الإشعارات
+                          </button>
+                        </div>
+                      )}
                       {!ordersError && !orders.length && !ordersLoading && <div className="admin-note">لا توجد طلبات بعد. أول طلب يظهر هنا فور تأكيده من المتجر.</div>}
                       <div className="admin-list">
                         {orders.map((row) => {
@@ -1925,6 +2038,16 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
                             </div>
                           ))}
                         </div>
+                      </div>
+                    </div>
+                  ) : tab === 'alerts' ? (
+                    <div>
+                      <div className="admin-note" style={{ marginBottom: 14 }}>
+                        فعّلي الإشعارات على كل جهاز تريدين أن يصلك عليه تنبيه الطلبات. التفعيل مرة واحدة لكل جهاز، ويمكن إيقافه في أي وقت من نفس المفتاح.
+                      </div>
+                      {renderPushCard()}
+                      <div className="admin-note" style={{ marginTop: 14 }}>
+                        لتشغيل الإشعارات على جهاز آخر (جوال ثانٍ أو حاسب): افتحي لوحة التحكم على ذلك الجهاز من نفس رابط المتجر، ثم فعّلي المفتاح من هنا.
                       </div>
                     </div>
                   ) : tab === 'settings' ? (
@@ -2047,49 +2170,16 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
 
                       <div className="admin-field" style={{ marginTop: 20 }}>
                         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                          <Bell size={14} /> إشعارات الطلبات (على هذا الجهاز)
+                          <Bell size={14} /> إشعارات الطلبات
                         </label>
                         <small style={{ fontSize: 11, color: 'var(--eva-muted)', lineHeight: 1.7 }}>
-                          فعّليها على جوالك أو حاسبك لتصلك إشعارات فورية بكل طلب جديد دون بريد إلكتروني. عند الضغط على الإشعار تُفتح لوحة الطلبات مباشرة.
+                          أصبحت إعدادات الإشعارات في تبويب مستقل «الإشعارات» مع مفتاح واضح للتشغيل والإيقاف على كل جهاز.
                         </small>
                         <div className="admin-actions" style={{ marginTop: 6 }}>
-                          {pushState === 'on' ? (
-                            <button type="button" className="admin-btn ghost" onClick={() => void disableNotifications()}>
-                              إيقاف الإشعارات
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="admin-btn success"
-                              disabled={pushState === 'busy' || pushState === 'unsupported' || pushState === 'blocked'}
-                              onClick={() => void enableNotifications()}
-                            >
-                              <Bell size={15} /> تفعيل الإشعارات
-                            </button>
-                          )}
-                          <button type="button" className="admin-btn ghost" onClick={() => void testNotification()}>
-                            إرسال إشعار تجريبي
+                          <button type="button" className="admin-btn ghost" onClick={() => setTab('alerts')}>
+                            <Bell size={15} /> فتح إعدادات الإشعارات
                           </button>
-                          <span className="admin-chip">
-                            {pushState === 'on'
-                              ? 'مُفعّلة'
-                              : pushState === 'blocked'
-                                ? 'محظورة من المتصفح'
-                                : pushState === 'unsupported'
-                                  ? 'غير مدعومة'
-                                  : pushState === 'busy'
-                                    ? 'جارٍ...'
-                                    : 'غير مُفعّلة'}
-                          </span>
                         </div>
-                        {pushInfo ? (
-                          <small style={{ display: 'block', marginTop: 6, fontSize: 11, color: 'var(--eva-muted)' }}>
-                            عدد الأجهزة المُفعّلة على المتجر: {pushInfo.count}
-                          </small>
-                        ) : null}
-                        {pushMsg ? (
-                          <small style={{ display: 'block', marginTop: 6, color: 'var(--eva-rose)', fontSize: 12 }}>{pushMsg}</small>
-                        ) : null}
                       </div>
                     </div>
                   ) : (
