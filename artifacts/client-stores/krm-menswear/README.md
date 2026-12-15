@@ -1,9 +1,14 @@
 # KRM — أزياء كرم للرجال
 
-Standalone client demo based on the Eva Store visual system. This project is isolated on branch `client/krm-menswear-demo`; the original `main` branch and Eva Store base remain unchanged.
+Standalone client storefront built on the existing Eva Store shared React storefront architecture.
 
-- Brand: KRM / أزياء كرم للرجال
-- Location: البصرة، الجبيلة، بناية كرم، الطابق الثاني
-- Instagram: https://www.instagram.com/krm.man/
 - Worker: `krm-menswear`
-- Demo catalog copy and sample product imagery are illustrative; replace with approved product photos, names, sizes, availability and pricing before commercial use.
+- Instagram: https://www.instagram.com/krm.man/
+- Location: العراق · البصرة · الجبيلة · بناية كرم · الطابق الثاني
+- Visual identity: charcoal, warm ivory and muted olive.
+- Included storefront areas: home, category browsing, product search, product details, cart, favorites, contact and checkout UI, plus the shared admin interface.
+- Demo checkout is intentionally prevented from recording real orders.
+- All clothing photos are from the internet and are marked visibly as illustrative. Product names, descriptions, availability and prices are examples only.
+- Replace imagery and demo catalog with KRM-approved product photos and confirmed inventory before production use.
+
+The original Eva Store base project and repository `main` branch remain unchanged.
