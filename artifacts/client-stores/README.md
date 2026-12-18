@@ -31,3 +31,5 @@ The twelve new client previews now use dedicated vertical storefront home compos
 
 - أميرة العراق للعباية الخليجية — https://amira-iraq.eva-store.workers.dev/
 - Arin Fashion — https://arin-fashion95.eva-store.workers.dev/
+
+- مجمع الدفّة للزي العربي — https://al-dafah.eva-store.workers.dev/
