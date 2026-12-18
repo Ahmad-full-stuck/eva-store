@@ -31,6 +31,7 @@ export const VERTICAL_TENANT_KEYS = new Set([
   'kn-fashion-woman',
   'razan-accessories2',
   'golden-cosmetics',
+  'al-dafah',
 ])
 
 export const STORE_BRANDS: Record<string, StoreBrand> = {
@@ -190,6 +191,29 @@ export const STORE_BRANDS: Record<string, StoreBrand> = {
     catalogIntro:"المنتجات والأسعار والصور في هذه النسخة أمثلة توضيحية لتصميم المتجر وليست مخزوناً فعلياً.",
     catalogAction:"تصفحي التشكيلة",
     specLabels:{"composition":"الخامة","width":"المقاس","weight":"تفاصيل القطعة","stretch":"اللون","opacity":"التفاصيل","finish":"القصة والتصميم","care":"العناية","use":"التنسيق والمناسبة"}
+  },
+
+  "al-dafah": {
+    key:"al-dafah",mark:"الدفة",kicker:"مجمع الدفّة للزي العربي · BAGHDAD",
+    title:"زيّ عربي أصيل… حضور يليق بك",
+    description:"اكتشف تشكيلة الزي العربي والدشاديش والبشوت وتفاصيل الإطلالة. تعرّف على النماذج المعروضة، وتواصل مع الدفّة لتأكيد المقاسات والألوان والتوفر.",
+    artLabel:"AL DAFFAH · الزي العربي",artTitle:"أصالة الزي العربي · أناقة التفاصيل",
+    categories:[
+      {id:"دشاديش رجالية",label:"الدشاديش",description:"نماذج توضيحية للدشاديش الرجالية",icon:"shirt"},
+      {id:"بشوت وأزياء المناسبات",label:"البشوت والمناسبات",description:"إطلالات رسمية بتفاصيل عربية",icon:"fashion"},
+      {id:"غتر وعُقل",label:"الغتر والعُقل",description:"تفاصيل تكمل الزي العربي",icon:"style"},
+      {id:"أحذية رجالية",label:"الأحذية الرجالية",description:"خيارات تكمل الإطلالة",icon:"shoe"},
+      {id:"إكسسوارات رجالية",label:"الإكسسوارات",description:"تفاصيل إضافية للزي العربي",icon:"bag"}
+    ],
+    features:[
+      {title:"الزي العربي",description:"دشاديش وبشوت وتفاصيل رجالية",icon:"shirt"},
+      {title:"توصيل للمحافظات",description:"خدمة التوصيل إلى محافظات العراق",icon:"truck"},
+      {title:"فرع المنصور",description:"بغداد · تقاطع الرواد · داخل السرداب",icon:"pin"}
+    ],
+    catalogTitle:"تشكيلة الدفّة",
+    catalogIntro:"نماذج توضيحية للدشاديش والبشوت والغتر والأحذية الرجالية. الصور من الإنترنت لغرض عرض التصميم، وتُعتمد صور وأسعار ومقاسات المنتجات الفعلية من المتجر.",
+    catalogAction:"تصفح الزي العربي",
+    specLabels:{composition:"الخامة",width:"المقاس",weight:"تفاصيل القماش",stretch:"اللون",opacity:"تفاصيل القطعة",finish:"القصة والتطريز",care:"العناية",use:"الاستخدام والمناسبة"}
   },
 }
 export const getStoreBrand=(key?:string):StoreBrand=>STORE_BRANDS[key||'']||STORE_BRANDS.laya
