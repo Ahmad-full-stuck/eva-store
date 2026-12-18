@@ -196,3 +196,7 @@ jobs:
       - name: Deploy Arin Fashion storefront Worker
         working-directory: artifacts/eva-worker
         run: pnpm exec wrangler deploy --config ../client-stores/arin-fashion95/wrangler.jsonc
+
+      - name: Deploy مجمع الدفّة للزي العربي storefront Worker
+        working-directory: artifacts/eva-worker
+        run: pnpm exec wrangler deploy --config ../client-stores/al-dafah/wrangler.jsonc
