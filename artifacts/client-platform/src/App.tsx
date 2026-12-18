@@ -115,9 +115,12 @@ function AppShell() {
     const entry = product
       ? { title: `${product.name} | ${lang === 'en' ? 'Eva Store' : 'إيفا ستور'}`, desc: product.description || seo['/catalog'].desc }
       : seo[pathname] ?? fallback
-    document.title = adaptTenantCopy(entry?.title ?? seo['/'].title, lang)
+    const pageTitle = entry?.title ?? seo['/'].title
+    document.title = content.tenantKey === 'al-dafah'
+      ? `${pageTitle} | ${content.shortName || content.shopName}`
+      : adaptTenantCopy(pageTitle, lang)
     if (entry?.desc) document.querySelector('meta[name="description"]')?.setAttribute('content', adaptTenantCopy(entry.desc, lang))
-  }, [pathname, products, lang])
+  }, [pathname, products, lang, content.tenantKey, content.shortName, content.shopName])
 
   useEffect(() => {
     const theme = content.theme || {}
@@ -141,6 +144,21 @@ function AppShell() {
     Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
     document.documentElement.style.background = vars['--eva-bg']
   }, [content.theme])
+
+
+  useEffect(() => {
+    if (content.tenantKey !== 'al-dafah') return
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    const previousIcon = icon?.href
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const previousThemeColor = themeColor?.content
+    if (icon) icon.href = '/al-dafah-mark.svg'
+    if (themeColor) themeColor.content = '#F7F3EC'
+    return () => {
+      if (icon && previousIcon) icon.href = previousIcon
+      if (themeColor && previousThemeColor !== undefined) themeColor.content = previousThemeColor
+    }
+  }, [content.tenantKey])
 
   useEffect(() => {
     if (content.tenantKey !== 'aalam-alqalaa') return
