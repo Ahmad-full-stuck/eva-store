@@ -306,7 +306,7 @@ export function TenantVerticalHome({ products, wishlist, onWish, onAdd }: Tenant
     ? 'mustafa'
     : key === 'nineteen89-rest'
     ? 'restaurant'
-    : ['sham-couture', 'kn-fashion-woman', 'accessories-iq', 'shams-golden1', 'razan-accessories2'].includes(key)
+    : ['sham-couture', 'kn-fashion-woman', 'accessories-iq', 'shams-golden1', 'razan-accessories2', 'al-dafah'].includes(key)
       ? 'fashion'
       : key === 'hayder-taif'
         ? 'fabric'
