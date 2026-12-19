@@ -36,7 +36,7 @@ const cacheKeyFor = (request: Request): Request => {
   // The Cache API only accepts fully-qualified URLs as keys, so the version
   // rides in a query parameter instead of a prefix.
   const url = new URL(request.url)
-  url.searchParams.set('__eva', CACHE_VERSION)
+  url.searchParams.set('__dafah', CACHE_VERSION)
   return new Request(url.toString())
 }
 
@@ -47,14 +47,14 @@ const cachedJson = async (request: Request, ttlSeconds: number, build: () => Pro
   if (hit) {
     // Rewrite the marker so the client can tell an edge hit from a rebuild.
     const headers = new Headers(hit.headers)
-    headers.set('X-Eva-Cache', 'HIT')
+    headers.set('X-Dafah-Cache', 'HIT')
     return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers })
   }
   const response = await build()
   if (response.ok && ttlSeconds > 0) {
     const headers = new Headers(response.headers)
     headers.set('Cache-Control', `public, max-age=${ttlSeconds}, s-maxage=${ttlSeconds}, stale-while-revalidate=${ttlSeconds * 4}`)
-    headers.set('X-Eva-Cache', 'MISS')
+    headers.set('X-Dafah-Cache', 'MISS')
     const cacheable = new Response(response.body, { status: response.status, statusText: response.statusText, headers })
     try {
       await cache.put(cacheKey, cacheable.clone())
@@ -72,8 +72,8 @@ const cachedJson = async (request: Request, ttlSeconds: number, build: () => Pro
 const purgePublicCache = async (): Promise<void> => {
   const cache = caches.default
   const keys = ['/api/products', '/api/categories', '/api/routes', '/api/content', '/api/settings'].map((path) => {
-    const url = new URL(`https://www.eva-store.workers.dev${path}`)
-    url.searchParams.set('__eva', CACHE_VERSION)
+    const url = new URL(`https://al-dafah.eva-store.workers.dev${path}`)
+    url.searchParams.set('__dafah', CACHE_VERSION)
     return new Request(url.toString())
   })
   await Promise.all(keys.map((key) => cache.delete(key).catch(() => false)))
@@ -104,13 +104,13 @@ const publicProduct = (product: StoreProduct): StoreProduct => {
   return clone
 }
 
-const orderNumber = (prefix = 'EVA'): string =>
+const orderNumber = (prefix = 'DAF'): string =>
   `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`
 
 const fmtDinar = (value: number): string =>
   value >= 1000 && value % 1000 === 0 ? `${value / 1000} الف دينار عراقي` : `${value.toLocaleString('en-US')} دينار عراقي`
 
-const fmtMeters = (m: number, quantityUnit = 'متر'): string =>
+const fmtMeters = (m: number, quantityUnit = 'قطعة'): string =>
   quantityUnit === 'قطعة'
     ? `${m.toLocaleString('ar-IQ')} قطعة`
     : (m === 0.5 ? 'نصف متر' : `${m} متر`)
@@ -120,7 +120,7 @@ interface NotifyOrder {
   body: Record<string, unknown>
 }
 
-const buildOrderMessage = (order: NotifyOrder, quantityUnit = 'متر'): string => {
+const buildOrderMessage = (order: NotifyOrder, quantityUnit = 'قطعة'): string => {
   const body = order.body
   const nested = (body.customer ?? {}) as Record<string, unknown>
   const str = (key: string): string => String(nested[key] ?? body[key] ?? '').trim()
@@ -171,7 +171,8 @@ const notifyOrderEmail = async (env: Env, order: NotifyOrder): Promise<boolean> 
       console.log(`[notify] order=${order.number} skipped provider=${provider}`)
       return false
     }
-    const to = String(content.emailOrdersTo ?? '').trim() || 'gdumingm@gmail.com'
+    const to = String(content.emailOrdersTo ?? '').trim()
+    if (!to) return false
     const action = String(content.emailFormSubmitAction ?? '').trim() || `https://formsubmit.co/${encodeURIComponent(to)}`
     const subjectTemplate = String(content.emailSubjectOrder ?? 'طلب جديد #{orderNumber}')
     const subject = subjectTemplate.replace('#{orderNumber}', `#${order.number}`).replace('{orderNumber}', order.number)
@@ -461,7 +462,7 @@ export default {
         return new Response(bytes, { headers })
       }
 
-      return new Response('EVA STORE API', { status: 404 })
+      return new Response('AL DAFFAH API', { status: 404 })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'خطأ غير متوقع'
       return withCors(json({ error: message }, 500))

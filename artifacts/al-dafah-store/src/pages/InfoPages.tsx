@@ -318,8 +318,8 @@ const buildAboutStats = (): AboutStat[] => {
   return [
     { label: 'about.stat1Label', value: counts.products, note: 'about.stat1Note' },
     { label: 'about.stat2Label', value: counts.categories, note: 'about.stat2Note' },
-    { label: 'about.stat3Label', value: 18, note: 'about.stat3Note' },
-    { label: 'about.stat4Label', value: 201, note: 'about.stat4Note' },
+    { label: 'about.stat3Label', value: 1, note: 'about.stat3Note' },
+    { label: 'about.stat4Label', value: 1, note: 'about.stat4Note' },
   ]
 }
 
@@ -367,9 +367,9 @@ export function AboutPage() {
             </div>
           </div>
           <div className="about-collage">
-            <SmartImage src="products/dantylfrnsyambrwdry/01.jpg" alt={t('about.imgAlt1')} sizes="(max-width: 820px) 46vw, 24vw" />
-            <SmartImage src="products/lmshalbwklywnsyjalankwra/01.jpg" alt={t('about.imgAlt2')} sizes="(max-width: 820px) 46vw, 24vw" />
-            <span>EVA<br /><strong>FABRICS</strong></span>
+            <SmartImage src={content.heroSlides?.[0] || ""} alt={t('about.imgAlt1')} sizes="(max-width: 820px) 46vw, 24vw" />
+            <SmartImage src={content.heroSlides?.[1] || content.heroSlides?.[0] || ""} alt={t('about.imgAlt2')} sizes="(max-width: 820px) 46vw, 24vw" />
+            <span>الدفّة<br /><strong>الزي العربي</strong></span>
           </div>
         </section>
 
@@ -379,7 +379,7 @@ export function AboutPage() {
               <span className="eyebrow">{t('about.storyEyebrow')}</span>
               <h2 id="about-story-title">{t('about.storyTitle')}</h2>
             </div>
-            <Link href="/fabric-guide" className="underlined-link">{t('about.storyLink')} <ArrowLeft size={15} /></Link>
+            <Link href="/size-guide" className="underlined-link">{t('about.storyLink')} <ArrowLeft size={15} /></Link>
           </div>
           <div className="story-copy-grid">
             <p>{t('about.storyP1')}</p>
@@ -774,7 +774,7 @@ export function ContactPage() {
               <Link href="/order-tracking" aria-label={t('contact.method2Aria')}>
                 <PackageCheck size={19} /><span><strong>{t('contact.method2Title')}</strong><small>{t('contact.method2Text')}</small></span><ArrowLeft size={15} />
               </Link>
-              <Link href="/fabric-guide" aria-label={t('contact.method3Aria')}>
+              <Link href="/size-guide" aria-label={t('contact.method3Aria')}>
                 <Ruler size={19} /><span><strong>{t('contact.method3Title')}</strong><small>{t('contact.method3Text')}</small></span><ArrowLeft size={15} />
               </Link>
             </div>

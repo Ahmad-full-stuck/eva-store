@@ -14,13 +14,13 @@ const PUBLIC_CACHE_PATHS = ['/api/products', '/api/categories', '/api/routes', '
 const purgePublicCache = async (storeOrigin: string): Promise<void> => {
   const origins = storeOrigin.startsWith('https://al-dafah.')
     ? [storeOrigin]
-    : [storeOrigin, 'https://ahmad-full-stuck.github.io', 'https://www.eva-store.com']
+    : [storeOrigin]
   const keys: Request[] = []
   for (const origin of origins) {
     for (const path of PUBLIC_CACHE_PATHS) {
       const url = new URL(`${origin}${path}`)
       // Cache API keys must be fully-qualified URLs — same shape as index.ts.
-      url.searchParams.set('__eva', CACHE_VERSION)
+      url.searchParams.set('__dafah', CACHE_VERSION)
       keys.push(new Request(url.toString()))
     }
   }
@@ -177,7 +177,7 @@ const buildProduct = (input: ProductInput, existing?: ProductRow) => {
     ? (input.images as unknown[]).filter((item): item is string => typeof item === 'string' && item.length > 0)
     : null
   const stock = Math.max(0, num(input.stockMeters, existing ? existing.stock_meters : 10))
-  const image = text(input.image, (images && images[0]) || (existing ? existing.image : 'fabrics/hero.jpg'))
+  const image = text(input.image, (images && images[0]) || (existing ? existing.image : 'al-dafah-mark.svg'))
   const imagesJson = images
     ? jsonColumn(images.length ? images : [image], existing ? existing.images_json : '[]')
     : existing
@@ -191,7 +191,7 @@ const buildProduct = (input: ProductInput, existing?: ProductRow) => {
     id: slug,
     slug,
     name,
-    type: text(input.type, existing ? existing.type : 'قماش'),
+    type: text(input.type, existing ? existing.type : 'منتج'),
     categoryId: text(input.categoryId, existing ? existing.category_id : 'plain'),
     description: text(input.description, existing ? existing.description : ''),
     price: Math.max(0, num(input.price, existing ? existing.price : 0)),

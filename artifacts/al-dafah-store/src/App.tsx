@@ -63,7 +63,7 @@ const PAGE_SEO: Record<string, { title: string; desc: string }> = {
   '/checkout': { title: 'إرسال الطلب | مجمع الدفّة', desc: 'أدخل بياناتك لإرسال طلبك ومراجعة التفاصيل مع المتجر.' },
   '/favorites': { title: 'المفضلة | مجمع الدفّة', desc: 'القطع التي حفظتها للرجوع إليها لاحقاً.' },
   '/about': { title: 'من نحن | مجمع الدفّة', desc: 'تعرف على مجمع الدفّة للزي العربي في بغداد.' },
-  '/fabric-guide': { title: 'دليل المقاسات | مجمع الدفّة', desc: 'راجع المقاس والطول وتفاصيل القطعة قبل الطلب.' },
+  '/size-guide': { title: 'دليل المقاسات | مجمع الدفّة', desc: 'راجع المقاس والطول وتفاصيل القطعة قبل الطلب.' },
   '/contact': { title: 'تواصل معنا | مجمع الدفّة', desc: 'تواصل مع مجمع الدفّة للاستفسار عن القطع والأسعار والتوفر.' },
   '/policies': { title: 'السياسات | مجمع الدفّة', desc: 'سياسات الطلب والتوصيل الخاصة بمجمع الدفّة.' },
   '/order-tracking': { title: 'تتبع الطلب | مجمع الدفّة', desc: 'تابع حالة طلبك باستخدام رقم الطلب.' },
@@ -76,7 +76,7 @@ const PAGE_SEO_EN: Record<string, { title: string; desc: string }> = {
   '/checkout': { title: 'Submit order | Al Daffah', desc: 'Send your request and confirm details with the store.' },
   '/favorites': { title: 'Favorites | Al Daffah', desc: 'Items you saved for later.' },
   '/about': { title: 'About | Al Daffah', desc: 'About Al Daffah Arabic Wear in Baghdad.' },
-  '/fabric-guide': { title: 'Sizing guide | Al Daffah', desc: 'Review sizing and item details before ordering.' },
+  '/size-guide': { title: 'Sizing guide | Al Daffah', desc: 'Review sizing and item details before ordering.' },
   '/contact': { title: 'Contact | Al Daffah', desc: 'Contact the store about items, sizes, prices and availability.' },
   '/policies': { title: 'Policies | Al Daffah', desc: 'Ordering and delivery policies.' },
   '/order-tracking': { title: 'Track order | Al Daffah', desc: 'Check the status of your order.' },
@@ -195,7 +195,7 @@ function AppShell() {
           <Route path="/checkout" component={() => <CheckoutPage cart={cart} onComplete={completeOrder} />} />
           <Route path="/favorites" component={() => <FavoritesPage {...pageProps} />} />
           <Route path="/about" component={AboutPage} />
-          <Route path="/fabric-guide" component={FabricGuidePage} />
+          <Route path="/size-guide" component={FabricGuidePage} />
           <Route path="/contact" component={ContactPage} />
           <Route path="/policies" component={PoliciesPage} />
           <Route path="/order-tracking" component={OrderTrackingPage} />
