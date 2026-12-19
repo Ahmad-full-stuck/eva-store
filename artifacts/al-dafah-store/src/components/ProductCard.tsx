@@ -114,7 +114,7 @@ const injectStyles = (id: string, css: string) => {
   document.head.appendChild(node)
 }
 
-injectStyles('eva-glass-styles', glassStyles)
+injectStyles('dafah-glass-styles', glassStyles)
 
 export function ProductCard({ product, wished, onWish, onAdd, priority = false }: ProductCardProps) {
   const { t, lang } = useT()

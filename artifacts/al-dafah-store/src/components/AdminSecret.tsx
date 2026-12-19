@@ -9,11 +9,11 @@ import { adminFetch, adminLogin, adminLogout, adminWhoami, getToken, listAdmins,
 import { pushSupported, pushNeedsInstall, pushDisabledLocally, setPushDisabledLocally, registerPushWorker, urlBase64ToUint8Array } from '@/lib/push'
 import { AdminStats } from '@/components/AdminStats'
 
-const PRODUCTS_KEY = 'eva-admin-products'
-const REMOVED_KEY = 'eva-admin-removed'
-const CATEGORIES_KEY = 'eva-admin-categories'
-const PIN_KEY = 'eva-admin-pin'
-const SESSION_KEY = 'eva-admin-session'
+const PRODUCTS_KEY = 'dafah-admin-products'
+const REMOVED_KEY = 'dafah-admin-removed'
+const CATEGORIES_KEY = 'dafah-admin-categories'
+const PIN_KEY = 'dafah-admin-pin'
+const SESSION_KEY = 'dafah-admin-session'
 const DEFAULT_PIN_HASH = 'a1fb4e703a9ef1fa4936801721ff285a97ac85330856674412e054892afe6972'
 
 const sha256Hex = async (value: string): Promise<string> => {
@@ -155,7 +155,7 @@ const writeJson = (key: string, value: unknown): void => {
     /* quota */
   }
   try {
-    window.dispatchEvent(new Event('eva-admin-changed'))
+    window.dispatchEvent(new Event('dafah-admin-changed'))
   } catch {
     /* ignore */
   }
@@ -510,7 +510,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
   useEffect(() => {
     if (!getToken()) return
     void adminWhoami().catch(() => {
-      /* 401 يُطلق حدث eva-admin-expired ويغلق الجلسة */
+      /* 401 يُطلق حدث dafah-admin-expired ويغلق الجلسة */
     })
   }, [])
 
@@ -530,8 +530,8 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
       }
       setToast('انتهت الجلسة، سجّلي الدخول من جديد')
     }
-    window.addEventListener('eva-admin-expired', onExpired)
-    return () => window.removeEventListener('eva-admin-expired', onExpired)
+    window.addEventListener('dafah-admin-expired', onExpired)
+    return () => window.removeEventListener('dafah-admin-expired', onExpired)
   }, [])
 
   useEffect(() => {
@@ -810,13 +810,13 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     setOrders((current) => current.map((row) => ((row.order_number || row.orderNumber) === number ? { ...row, status } : row)))
     // Tell the statistics panel right away so the numbers move the instant
     // the admin taps a status (not on the next tab visit).
-    window.dispatchEvent(new Event('eva-orders-changed'))
+    window.dispatchEvent(new Event('dafah-orders-changed'))
     try {
       await adminFetch(`/api/admin/orders/${encodeURIComponent(number)}`, { method: 'PATCH', body: JSON.stringify({ status }) })
       setToast('تم تحديث حالة الطلب')
     } catch {
       setOrders(previous)
-      window.dispatchEvent(new Event('eva-orders-changed'))
+      window.dispatchEvent(new Event('dafah-orders-changed'))
       setToast('تعذر التحديث على الخادم')
     }
   }
@@ -825,13 +825,13 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     if (!window.confirm(`حذف الطلب #${number} نهائياً؟`)) return
     const previous = orders
     setOrders((current) => current.filter((row) => (row.order_number || row.orderNumber) !== number))
-    window.dispatchEvent(new Event('eva-orders-changed'))
+    window.dispatchEvent(new Event('dafah-orders-changed'))
     try {
       await adminFetch(`/api/admin/orders/${encodeURIComponent(number)}`, { method: 'DELETE' })
       setToast('تم حذف الطلب')
     } catch {
       setOrders(previous)
-      window.dispatchEvent(new Event('eva-orders-changed'))
+      window.dispatchEvent(new Event('dafah-orders-changed'))
       setToast('تعذر حذف الطلب من الخادم')
     }
   }
@@ -911,7 +911,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     void adminFetch(`/api/admin/products/${encodeURIComponent(product.slug)}`, { method: 'DELETE' })
       .then(() => {
         setToast('تم حذف المنتج')
-        window.dispatchEvent(new Event('eva-store-refresh'))
+        window.dispatchEvent(new Event('dafah-store-refresh'))
       })
       .catch(() => setToast('أُخفي المنتج من المتجر — تعذر حفظه في الخادم'))
   }
@@ -971,7 +971,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     }
     persistProducts([])
     persistRemoved([])
-    window.dispatchEvent(new Event('eva-store-refresh'))
+    window.dispatchEvent(new Event('dafah-store-refresh'))
     setToast(failed ? 'تمت الاستعادة محلياً — تعذر الوصول للخادم' : 'تمت استعادة المنتجات الأصلية')
   }
 
@@ -981,7 +981,7 @@ export function AdminSecret({ products, categories }: AdminSecretProps) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `eva-store-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `al-dafah-store-backup-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
     setToast('تم تنزيل النسخة الاحتياطية')

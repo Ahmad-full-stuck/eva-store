@@ -118,7 +118,7 @@ export const headerStrings: Record<string, StringEntry> = {
   'home.newsletter.sent': { ar: 'تم تسجيل بريدك في النشرة، ستصلك أحدث القطع والأخبار.', en: 'Your email is on the list — the latest pieces and news will reach your inbox.' },
   'home.newsletter.noteLead': { ar: "للاستفسار تواصل مع الدفّة عبر", en: "For inquiries, contact Al Daffah via" },
   'home.newsletter.noteLink': { ar: 'نموذج التواصل في الموقع', en: 'the contact form on the site' },
-  'home.newsletter.subject': { ar: 'اشتراك في نشرة إيفا ستور', en: 'Eva Store newsletter subscription' },
+  'home.newsletter.subject': { ar: "استفسار إلى مجمع الدفّة", en: "Inquiry to Al Daffah" },
   'home.newsletter.body': { ar: 'طلب اشتراك في النشرة من الموقع\nالبريد: {email}', en: 'Newsletter subscription request from the website\nEmail: {email}' },
 
   'home.hero.browse': { ar: "تصفح المنتجات", en: "Browse products" },

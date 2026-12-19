@@ -121,13 +121,13 @@ export function AdminAlerts() {
   useEffect(() => {
     syncSession()
     const onChange = () => syncSession()
-    window.addEventListener('eva-admin-changed', onChange)
-    window.addEventListener('eva-admin-expired', onChange)
+    window.addEventListener('dafah-admin-changed', onChange)
+    window.addEventListener('dafah-admin-expired', onChange)
     window.addEventListener('storage', onChange)
     window.addEventListener('focus', onChange)
     return () => {
-      window.removeEventListener('eva-admin-changed', onChange)
-      window.removeEventListener('eva-admin-expired', onChange)
+      window.removeEventListener('dafah-admin-changed', onChange)
+      window.removeEventListener('dafah-admin-expired', onChange)
       window.removeEventListener('storage', onChange)
       window.removeEventListener('focus', onChange)
     }

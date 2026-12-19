@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { readServerContent, readServerSettings } from '@/lib/api'
 import { setTextOverrides } from '@/lib/text-overrides'
 
-export const CONTENT_KEY = 'eva-admin-content'
+export const CONTENT_KEY = 'dafah-admin-content'
 
 /** الصور الافتراضية للغلاف — تُستخدم إن لم يحدّد الإدارة أي صور. */
 export const DEFAULT_HERO_SLIDES = ['home/hero-1.jpg', 'home/hero-2.jpg', 'home/hero-3.jpg', 'home/hero-4.jpg']
@@ -152,8 +152,8 @@ export interface StoreSettings {
 
 export const defaultStoreSettings: StoreSettings = {
   colorsEnabled: true,
-  freeDeliveryFrom: 50000,
-  deliveryFee: 5000,
+  freeDeliveryFrom: 999999999,
+  deliveryFee: 0,
 }
 
 export const readStoreSettings = (): StoreSettings => ({
@@ -165,8 +165,8 @@ export const useStoreSettings = (): StoreSettings => {
   const [settings, setSettings] = useState<StoreSettings>(() => readStoreSettings())
   useEffect(() => {
     const sync = () => setSettings(readStoreSettings())
-    window.addEventListener('eva-admin-changed', sync)
-    return () => window.removeEventListener('eva-admin-changed', sync)
+    window.addEventListener('dafah-admin-changed', sync)
+    return () => window.removeEventListener('dafah-admin-changed', sync)
   }, [])
   return settings
 }
@@ -178,10 +178,10 @@ export const useSiteContent = (): SiteContent => {
   useEffect(() => {
     const sync = () => setContent(readSiteContent())
     listeners.add(sync)
-    window.addEventListener('eva-admin-changed', sync)
+    window.addEventListener('dafah-admin-changed', sync)
     return () => {
       listeners.delete(sync)
-      window.removeEventListener('eva-admin-changed', sync)
+      window.removeEventListener('dafah-admin-changed', sync)
     }
   }, [])
   return content

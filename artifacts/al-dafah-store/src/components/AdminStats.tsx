@@ -346,7 +346,7 @@ export function AdminStats() {
       void fetchStats(monthRef.current, true)
     }
     const interval = window.setInterval(refresh, 12_000)
-    window.addEventListener('eva-orders-changed', refresh)
+    window.addEventListener('dafah-orders-changed', refresh)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
     // Relative-time ticker so "آخر تحديث قبل X" stays honest between fetches.
@@ -354,7 +354,7 @@ export function AdminStats() {
     return () => {
       window.clearInterval(interval)
       window.clearInterval(ticker)
-      window.removeEventListener('eva-orders-changed', refresh)
+      window.removeEventListener('dafah-orders-changed', refresh)
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }

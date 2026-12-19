@@ -43,8 +43,8 @@ interface StoredOrder {
   address: string
 }
 
-const ORDERS_KEY = 'eva-orders'
-const PROFILE_KEY = 'eva-customer'
+const ORDERS_KEY = 'dafah-orders'
+const PROFILE_KEY = 'dafah-customer'
 
 const fieldOrder: (keyof CheckoutForm)[] = ['name', 'phone', 'governorate', 'district', 'address', 'landmark', 'email', 'notes']
 
@@ -56,7 +56,7 @@ const createLocalOrderNumber = (): string => {
   const now = new Date()
   const stamp = `${String(now.getFullYear()).slice(-2)}${padNumber(now.getMonth() + 1)}${padNumber(now.getDate())}`
   const suffix = Math.floor(1000 + Math.random() * 9000)
-  return `EVA-${stamp}-${suffix}`
+  return `DAF-${stamp}-${suffix}`
 }
 
 const glassStyles = `

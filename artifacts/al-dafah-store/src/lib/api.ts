@@ -1,8 +1,8 @@
 import { apiUrl } from '@/lib/site'
 
-const TOKEN_KEY = 'eva-admin-token'
-const SERVER_CONTENT_KEY = 'eva-server-content'
-const SERVER_SETTINGS_KEY = 'eva-server-settings'
+const TOKEN_KEY = 'dafah-admin-token'
+const SERVER_CONTENT_KEY = 'dafah-server-content'
+const SERVER_SETTINGS_KEY = 'dafah-server-settings'
 
 export const getToken = (): string => {
   try {
@@ -80,7 +80,7 @@ export const loadServerConfig = async (): Promise<void> => {
       writeServerSettings(settings.data)
       changed = true
     }
-    if (changed) window.dispatchEvent(new Event('eva-admin-changed'))
+    if (changed) window.dispatchEvent(new Event('dafah-admin-changed'))
   } catch {
     /* offline — the cached copy keeps working */
   }
@@ -158,7 +158,7 @@ export const adminFetch = async <T,>(path: string, init: RequestInit = {}): Prom
       if (token) {
         setToken('')
         try {
-          window.dispatchEvent(new Event('eva-admin-expired'))
+          window.dispatchEvent(new Event('dafah-admin-expired'))
         } catch {
           /* ignore */
         }
@@ -269,7 +269,7 @@ export const unblockPushDevice = async (endpoint: string): Promise<void> => {
 export const sendTestPush = async (): Promise<{ sent: number; total: number }> =>
   adminFetch('/api/admin/push/test', { method: 'POST' })
 
-const PENDING_KEY = 'eva-pending-orders'
+const PENDING_KEY = 'dafah-pending-orders'
 
 /** يحفظ طلباً لم يصل إلى الخادم، ليُرسل تلقائياً عند عودة الاتصال. */
 export const queuePendingOrder = (order: unknown): void => {
