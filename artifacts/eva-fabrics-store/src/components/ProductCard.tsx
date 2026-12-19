@@ -2,7 +2,7 @@ import { Heart, Plus, ShoppingBag } from 'lucide-react'
 import { Link } from 'wouter'
 import type { Product, ProductColor } from '@/types'
 import { useT } from '@/lib/i18n'
-import { formatPrice, isSoldOut } from '@/lib/catalog'
+import { defaultQuantity, formatPrice, isSoldOut } from '@/lib/catalog'
 import { typeLabelEn } from '@/lib/strings/catalog'
 import { SmartImage } from '@/components/ui/SmartImage'
 
@@ -185,7 +185,7 @@ export function ProductCard({ product, wished, onWish, onAdd, priority = false }
             type="button"
             className="add-button"
             disabled={soldOut}
-            onClick={() => addColor && onAdd(product, addColor, 0.5)}
+            onClick={() => addColor && onAdd(product, addColor, defaultQuantity())}
             aria-label={addLabel}
           >
             {soldOut ? t('card.soldOut') : <><ShoppingBag size={14} aria-hidden="true" /><span>{t('card.addHalf')}</span></>}
@@ -215,7 +215,7 @@ export function InlineAddButton({ product, onAdd }: { product: Product; onAdd: (
       type="button"
       className="icon-button"
       disabled={!color}
-      onClick={() => color && onAdd(product, color, 0.5)}
+      onClick={() => color && onAdd(product, color, defaultQuantity())}
       aria-label={t('card.addToCartAria').replace('{name}', product.name)}
     >
       <Plus size={18} aria-hidden="true" />
