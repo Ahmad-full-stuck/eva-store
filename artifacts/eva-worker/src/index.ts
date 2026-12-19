@@ -104,23 +104,23 @@ const publicProduct = (product: StoreProduct): StoreProduct => {
   return clone
 }
 
-const orderNumber = (): string =>
-  `EVA-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`
+const orderNumber = (prefix = 'EVA'): string =>
+  `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`
 
 const fmtDinar = (value: number): string =>
   value >= 1000 && value % 1000 === 0 ? `${value / 1000} الف دينار عراقي` : `${value.toLocaleString('en-US')} دينار عراقي`
 
-const fmtMeters = (m: number): string => {
-  const s = String(m)
-  return s === '0.5' || s === '1.5' || s === '2.5' || s === '3.5' || s === '4.5' || s === '5.5' ? `${s} م` : `${s} متر`
-}
+const fmtMeters = (m: number, quantityUnit = 'متر'): string =>
+  quantityUnit === 'قطعة'
+    ? `${m.toLocaleString('ar-IQ')} قطعة`
+    : (m === 0.5 ? 'نصف متر' : `${m} متر`)
 
 interface NotifyOrder {
   number: string
   body: Record<string, unknown>
 }
 
-const buildOrderMessage = (order: NotifyOrder): string => {
+const buildOrderMessage = (order: NotifyOrder, quantityUnit = 'متر'): string => {
   const body = order.body
   const nested = (body.customer ?? {}) as Record<string, unknown>
   const str = (key: string): string => String(nested[key] ?? body[key] ?? '').trim()
@@ -145,7 +145,7 @@ const buildOrderMessage = (order: NotifyOrder): string => {
     const qty = Number(item.quantity ?? 0) || 0
     const unit = Number(item.unitPrice ?? 0) || 0
     const total = Number(item.totalPrice ?? 0) || 0
-    lines.push(`- ${name} (${color}) × ${fmtMeters(qty)} × ${fmtDinar(unit)} = ${fmtDinar(total)}`)
+    lines.push(`- ${name} (${color}) × ${fmtMeters(qty, quantityUnit)} × ${fmtDinar(unit)} = ${fmtDinar(total)}`)
   }
   lines.push('')
   lines.push(`المجموع الفرعي: ${fmtDinar(num('subtotal'))}`)
@@ -180,7 +180,7 @@ const notifyOrderEmail = async (env: Env, order: NotifyOrder): Promise<boolean> 
     form.append('_captcha', 'false')
     form.append('_template', 'table')
     form.append('orderNumber', order.number)
-    form.append('message', buildOrderMessage(order))
+    form.append('message', buildOrderMessage(order, env.STORE_ORIGIN.startsWith('https://al-dafah.') ? 'قطعة' : 'متر'))
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 7000)
     try {
@@ -382,7 +382,7 @@ async function handleApi(request: Request, env: Env, path: string, ctx?: Executi
           ? body.totals
           : { subtotal: body.subtotal ?? 0, deliveryFee: body.deliveryFee ?? 0, total: body.total ?? 0 }
       const requested = String(body.orderNumber ?? '').trim()
-      const number = requested || orderNumber()
+      const number = requested || orderNumber(env.STORE_ORIGIN.startsWith('https://al-dafah.') ? 'DAF' : 'EVA')
       if (requested) {
         const existing = await env.DB.prepare('SELECT order_number FROM orders WHERE order_number = ?1').bind(number).first()
         if (existing) return json({ data: { orderNumber: number, status: 'new', saved: true } }, 200)

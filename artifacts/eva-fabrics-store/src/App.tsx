@@ -111,7 +111,14 @@ function AppShell() {
     const entry = product
       ? { title: `${product.name} | ${lang === 'en' ? 'Eva Store' : 'إيفا ستور'}`, desc: product.description || seo['/catalog'].desc }
       : seo[pathname] ?? fallback
-    document.title = entry?.title ?? seo['/'].title
+    if (window.location.hostname.toLowerCase().startsWith('al-dafah.')) {
+      const pageTitle = product?.name || (entry?.title ?? seo['/'].title).split('|')[0].trim()
+      document.title = `${pageTitle} | مجمع الدفّة للزي العربي`
+      document.querySelector('meta[property="og:site_name"]')?.setAttribute('content', 'مجمع الدفّة للزي العربي')
+      document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title)
+    } else {
+      document.title = entry?.title ?? seo['/'].title
+    }
     if (entry?.desc) document.querySelector('meta[name="description"]')?.setAttribute('content', entry.desc)
   }, [pathname, products, lang])
 

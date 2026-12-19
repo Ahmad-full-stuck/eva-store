@@ -1,0 +1,2 @@
+ALTER TABLE media ADD COLUMN content BLOB;
+ALTER TABLE media ADD COLUMN type TEXT NOT NULL DEFAULT 'image/jpeg';

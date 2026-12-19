@@ -197,6 +197,14 @@ jobs:
         working-directory: artifacts/eva-worker
         run: pnpm exec wrangler deploy --config ../client-stores/arin-fashion95/wrangler.jsonc
 
-      - name: Deploy مجمع الدفّة للزي العربي storefront Worker
+      - name: Apply Al Daffah database migrations
         working-directory: artifacts/eva-worker
-        run: pnpm exec wrangler deploy --config ../client-stores/al-dafah/wrangler.jsonc
+        run: pnpm exec wrangler d1 migrations apply laya-shop --remote --config wrangler.al-dafah.jsonc
+
+      - name: Seed Al Daffah store data
+        working-directory: artifacts/eva-worker
+        run: pnpm exec wrangler d1 execute laya-shop --remote --config wrangler.al-dafah.jsonc --file seeds/al-dafah.sql
+
+      - name: Deploy Al Daffah using the original Eva Store application
+        working-directory: artifacts/eva-worker
+        run: pnpm exec wrangler deploy --config wrangler.al-dafah.jsonc

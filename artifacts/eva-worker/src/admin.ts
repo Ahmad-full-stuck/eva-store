@@ -11,8 +11,10 @@ import { blockSubscription, deleteSubscription, ensurePushSchema, listBlockedSub
 const CACHE_VERSION = 'v2'
 const PUBLIC_CACHE_PATHS = ['/api/products', '/api/categories', '/api/routes', '/api/content', '/api/settings']
 
-const purgePublicCache = async (): Promise<void> => {
-  const origins = ['https://www.eva-store.workers.dev', 'https://ahmad-full-stuck.github.io', 'https://www.eva-store.com']
+const purgePublicCache = async (storeOrigin: string): Promise<void> => {
+  const origins = storeOrigin.startsWith('https://al-dafah.')
+    ? [storeOrigin]
+    : [storeOrigin, 'https://ahmad-full-stuck.github.io', 'https://www.eva-store.com']
   const keys: Request[] = []
   for (const origin of origins) {
     for (const path of PUBLIC_CACHE_PATHS) {
@@ -330,7 +332,7 @@ export async function handleAdmin(
       const existing = await findExisting(env, [text(body.id), text(body.slug) || slugify(text(body.name))])
       const result = await persistProduct(env, body, existing, existing ? existing.origin : 'admin')
       if (!result.ok) return json({ error: result.error }, 409)
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: { slug: result.slug } }, result.status)
     }
     if (method === 'POST' && id === 'import') {
@@ -344,7 +346,7 @@ export async function handleAdmin(
         const result = await persistProduct(env, item, existing, existing ? existing.origin : 'import')
         if (result.ok) saved += 1
       }
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: { imported: saved } }, 201)
     }
     if (method === 'PUT' && id) {
@@ -355,7 +357,7 @@ export async function handleAdmin(
       if (!existing) return json({ error: 'المنتج غير موجود' }, 404)
       const result = await persistProduct(env, { ...body, slug: body.slug || slug }, existing, existing.origin)
       if (!result.ok) return json({ error: result.error }, 409)
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: { slug: result.slug } })
     }
     if (method === 'DELETE' && id) {
@@ -366,7 +368,7 @@ export async function handleAdmin(
       } else {
         await env.DB.prepare('UPDATE products SET hidden = 1, updated_at = datetime(\'now\') WHERE slug = ?1').bind(slug).run()
       }
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: { slug, deleted: true } })
     }
   }
@@ -417,7 +419,7 @@ export async function handleAdmin(
       await env.DB.prepare(
         "INSERT INTO settings (key, value, updated_at) VALUES ('content', ?1, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')",
       ).bind(JSON.stringify(merged)).run()
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: merged })
     }
   }
@@ -435,7 +437,7 @@ export async function handleAdmin(
       await env.DB.prepare(
         "INSERT INTO settings (key, value, updated_at) VALUES ('store', ?1, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')",
       ).bind(JSON.stringify(merged)).run()
-      await purgePublicCache()
+      await purgePublicCache(env.STORE_ORIGIN)
       return json({ data: merged })
     }
   }
@@ -757,7 +759,7 @@ export async function handleAdmin(
     for (const slug of slugs) {
       await env.DB.prepare("UPDATE products SET hidden = 0, updated_at = datetime('now') WHERE slug = ?1").bind(slug).run()
     }
-    await purgePublicCache()
+    await purgePublicCache(env.STORE_ORIGIN)
     return json({ data: { restored: slugs.length } })
   }
 
