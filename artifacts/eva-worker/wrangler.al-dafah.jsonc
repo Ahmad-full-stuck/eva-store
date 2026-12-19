@@ -5,7 +5,7 @@
   "compatibility_date":"2026-10-01",
   "compatibility_flags":["nodejs_compat"],
   "workers_dev":true,
-  "assets":{"directory":"../eva-fabrics-store/dist/public","not_found_handling":"single-page-application","run_worker_first":["/api","/api/*","/media/*"]},
+  "assets":{"directory":"../al-dafah-store/dist/public","not_found_handling":"single-page-application","run_worker_first":["/api","/api/*","/media/*"]},
   "d1_databases":[{"binding":"DB","database_name":"laya-shop","database_id":"c18eb375-a728-4011-8848-73f0345c0fb3","migrations_dir":"migrations"}],
   "vars":{"STORE_ORIGIN":"https://al-dafah.eva-store.workers.dev"}
 }

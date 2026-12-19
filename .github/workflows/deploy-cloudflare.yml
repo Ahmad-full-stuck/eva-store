@@ -55,6 +55,9 @@ jobs:
       - name: Build storefront
         run: pnpm --filter @workspace/eva-fabrics-store build
 
+      - name: Build Al Daffah independent storefront clone
+        run: pnpm --filter @workspace/al-dafah-store build
+
       - name: Link the Eva workspace dependencies to the copied client app
         run: ln -s ../eva-fabrics-store/node_modules artifacts/client-platform/node_modules
 
@@ -205,6 +208,6 @@ jobs:
         working-directory: artifacts/eva-worker
         run: pnpm exec wrangler d1 execute laya-shop --remote --config wrangler.al-dafah.jsonc --file seeds/al-dafah.sql
 
-      - name: Deploy Al Daffah using the original Eva Store application
+      - name: Deploy Al Daffah independent storefront clone
         working-directory: artifacts/eva-worker
         run: pnpm exec wrangler deploy --config wrangler.al-dafah.jsonc
