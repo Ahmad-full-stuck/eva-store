@@ -462,7 +462,7 @@ export default {
         return new Response(bytes, { headers })
       }
 
-      return new Response('AL DAFFAH API', { status: 404 })
+      return env.ASSETS.fetch(request)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'خطأ غير متوقع'
       return withCors(json({ error: message }, 500))
