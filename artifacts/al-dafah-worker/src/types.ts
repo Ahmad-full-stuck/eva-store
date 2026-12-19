@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database
+  ASSETS: { fetch(request: Request): Promise<Response> }
   MEDIA?: R2Bucket
   STORE_ORIGIN: string
   ADMIN_PIN?: string
