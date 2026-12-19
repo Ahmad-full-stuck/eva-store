@@ -2,11 +2,6 @@ import type { CartItem, Product, ProductColor } from '@/types'
 import { readStoreSettings } from '@/lib/site-content'
 import { getCurrentLang, tr } from '@/lib/i18n'
 
-export const isPieceBasedStore = (): boolean => typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('al-dafah.')
-export const minimumQuantity = (): number => isPieceBasedStore() ? 1 : 0.5
-export const quantityStep = (): number => isPieceBasedStore() ? 1 : 0.5
-export const defaultQuantity = (): number => minimumQuantity()
-
 export const normalizeArabic = (value: string): string => value
   .normalize('NFKD')
   .replace(/[\u064B-\u065F\u0670]/g, '')
@@ -63,28 +58,16 @@ export const formatDinar = (value: number): string => {
   return tr('core.dinarShort').replace('{n}', safe.toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ'))
 }
 
-/** Quantity labels are scoped to Al Daffah; the original Eva Store remains meter-based. */
-export const metersLabel = (value: number): string => {
-  if (isPieceBasedStore()) {
-    const amount = Number(value.toFixed(0)).toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ')
-    return `${amount} ${getCurrentLang() === 'en' ? (value === 1 ? 'piece' : 'pieces') : (value === 1 ? 'قطعة' : 'قطع')}`
-  }
-  return value === 0.5 ? tr('core.metersHalf') : `${Number(value.toFixed(2)).toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ')} ${tr('core.metersWord')}`
-}
+/** «0.5» → «نصف متر» */
+export const metersLabel = (value: number): string =>
+  value === 0.5 ? tr('core.metersHalf') : `${Number(value.toFixed(2)).toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ')} ${tr('core.metersWord')}`
 
-export const formatMeters = (value: number): string => {
-  if (isPieceBasedStore()) {
-    const amount = value.toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ', { maximumFractionDigits: 0 })
-    return `${amount} ${getCurrentLang() === 'en' ? (value === 1 ? 'piece' : 'pieces') : (value === 1 ? 'قطعة' : 'قطع')}`
-  }
-  return value === 0.5
-    ? tr('core.metersShortHalf')
-    : `${value.toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${tr('core.metersShortUnit')}`
-}
+export const formatMeters = (value: number): string => (value === 0.5
+  ? tr('core.metersShortHalf')
+  : `${value.toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'ar-IQ', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${tr('core.metersShortUnit')}`)
 
 export const normalizeHalfMeters = (value: number): number => {
   if (!Number.isFinite(value) || value <= 0) return 0
-  if (isPieceBasedStore()) return Math.max(1, Math.ceil(value))
   return Math.max(0.5, Math.ceil(value * 2) / 2)
 }
 

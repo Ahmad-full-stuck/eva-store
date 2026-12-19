@@ -5,7 +5,6 @@ import type { Category, Product } from '@/types'
 import { CountUp } from './CountUp'
 import { SmartImage } from '@/components/ui/SmartImage'
 import { contentLines, contentParts, useSiteContent, DEFAULT_HERO_SLIDES } from '@/lib/site-content'
-import { isPieceBasedStore } from '@/lib/catalog'
 import { useT } from '@/lib/i18n'
 
 interface HeroSectionProps {
@@ -103,7 +102,7 @@ export function HeroSection({ products, categories }: HeroSectionProps) {
               {slides.map((slide, index) => <button key={slide.src} type="button" role="tab" aria-selected={index === activeSlide} aria-label={slide.alt} className={index === activeSlide ? 'is-active' : ''} onClick={() => { setActiveSlide(index); restart() }} />)}
             </div>
           </>}
-          <div className="hero-vertical-label" aria-hidden="true">{isPieceBasedStore() ? 'AL DAFFAH · ARABIC WEAR' : 'EVA · FABRICS'}</div>
+          <div className="hero-vertical-label" aria-hidden="true">EVA · FABRICS</div>
         </div>
       </section>
 

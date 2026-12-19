@@ -1,0 +1,21 @@
+{
+  "name": "مجمع الدفّة للزي العربي",
+  "short_name": "الدفّة",
+  "description": "معاينة متجر إلكتروني لمجمع الدفّة للزي العربي في المنصور، بغداد. المنتجات والصور والأسعار المعروضة هنا أمثلة تصميمية من الإنترنت وليست مخزوناً فعلياً.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F3EC",
+  "theme_color": "#963F4D",
+  "icons": [
+    {
+      "src": "/al-dafah-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
