@@ -58,6 +58,9 @@ jobs:
       - name: Build Al Daffah independent storefront clone
         run: pnpm --filter @workspace/al-dafah-store build
 
+      - name: Link Al Daffah worker dependencies
+        run: mkdir -p artifacts/al-dafah-worker && ln -sfn ../eva-worker/node_modules artifacts/al-dafah-worker/node_modules
+
       - name: Link the Eva workspace dependencies to the copied client app
         run: ln -s ../eva-fabrics-store/node_modules artifacts/client-platform/node_modules
 
