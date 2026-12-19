@@ -12,6 +12,7 @@ const adminContent = (): Record<string, string> => {
 const rawWhatsApp = import.meta.env.VITE_WHATSAPP_NUMBER || '9647727282001'
 const rawInstagram = import.meta.env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/x__illc/'
 const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+const isAlDafah = (): boolean => typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('al-dafah.')
 
 const digits = (value: string): string => value.replace(/[^0-9]/g, '')
 
@@ -33,10 +34,10 @@ const safeInstagram = /^https?:\/\//i.test(rawInstagram) ? rawInstagram : `https
 export const siteConfig = {
   get name() { return adminContent().shopName || 'إيفا ستور للأقمشة' },
   shortName: 'إيفا ستور',
-  get phone() { return adminContent().phone || localPhone },
+  get phone() { return adminContent().phone || (isAlDafah() ? '' : localPhone) },
   get instagramUrl() { return adminContent().instagram || safeInstagram },
-  get contactEmail() { return adminContent().emailOrdersTo || 'gdumingm@gmail.com' },
-  emailUrl: (subject = 'استفسار من متجر إيفا', body = 'مرحباً إيفا، أريد الاستفسار عن منتجاتكم.'): string => `mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  get contactEmail() { return adminContent().emailOrdersTo || (isAlDafah() ? '' : 'gdumingm@gmail.com') },
+  emailUrl: (subject = 'استفسار من المتجر', body = 'مرحباً، أود الاستفسار عن المنتجات.'): string => `mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
   instagramText: 'إيفا ستور على إنستغرام',
 }
 
